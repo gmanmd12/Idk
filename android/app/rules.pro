@@ -1,0 +1,1 @@
+-keepclassmembers class app.pricetag.scanner.Phone { @android.webkit.JavascriptInterface <methods>; }

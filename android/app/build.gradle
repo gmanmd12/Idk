@@ -1,0 +1,35 @@
+plugins { id 'com.android.application' version '8.13.0' }
+
+// The signing key is never in the repository. Without it a release build is left unsigned. See HANDOFF.md.
+def signing = new Properties(), signingFile = file(System.getenv('SCANNER_SIGNING') ?: "${rootDir}/signing.properties")
+if (signingFile.exists()) signingFile.withInputStream { signing.load(it) }
+
+android {
+    namespace 'app.pricetag.scanner'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'app.pricetag.scanner'
+        minSdk 26
+        targetSdk 35
+        versionCode 1
+        versionName '1.0'
+    }
+    buildFeatures { buildConfig true }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    if (signingFile.exists()) signingConfigs {
+        release { storeFile file(signing.storeFile); storePassword signing.storePassword; keyAlias signing.keyAlias; keyPassword signing.keyPassword }
+    }
+    buildTypes {
+        release { minifyEnabled true; shrinkResources true; proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'rules.pro'; if (signingFile.exists()) signingConfig signingConfigs.release }
+        debug { applicationIdSuffix '.test' }
+    }
+}
+
+// the page: ../app plus the phone side, bundled by web/build.mjs (run "npm ci" in web/ once)
+def page = tasks.register('page', Exec) {
+    inputs.dir("${rootDir}/../app"); inputs.files("${rootDir}/web/phone.js", "${rootDir}/web/build.mjs", "${rootDir}/web/package-lock.json")
+    outputs.dir(layout.buildDirectory.dir('page'))
+    workingDir "${rootDir}/web"; commandLine 'node', 'build.mjs', layout.buildDirectory.dir('page/www').get().asFile.path
+}
+android.sourceSets.main.assets.srcDir(layout.buildDirectory.dir('page'))
+tasks.named('preBuild') { dependsOn page }

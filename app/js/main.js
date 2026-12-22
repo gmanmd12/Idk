@@ -10,6 +10,8 @@ import * as sheet from './sheet.js';
 import * as item from './item.js';
 import { money, best, rank } from './market.js';
 
+const app = window.claude?.app, connect = app ? await import('./connect.js') : null; // only inside the phone app
+
 document.title = APP;
 const body = document.body, note = $('#start-note'), plainNote = note.textContent;
 $('#leave').append(icon('close')); $('#torch').append(icon('light'));
@@ -38,7 +40,7 @@ const heroGround = () => { if (grounded) return; const img = $('.hero img'); con
 // ------------------------------------------------------------------ moving between screens
 
 let screen = 'start';
-const parse = () => { const m = location.hash.match(/^#(scan|sheet|item-(\w+)|list-(\w+)(?:-(\w+))?)$/); return !m ? ['start'] : m[2] ? ['item', m[2]] : m[3] ? ['kit', m[3], m[4]] : [m[1]]; };
+const parse = () => { const m = location.hash.match(/^#(scan|sheet|connect|item-(\w+)|list-(\w+)(?:-(\w+))?)$/); return !m ? ['start'] : m[2] ? ['item', m[2]] : m[3] ? ['kit', m[3], m[4]] : [m[1]]; };
 let depth = 0;
 function nav(hash, how = {}) { history.pushState({ depth: ++depth }, '', hash || location.pathname + location.search); route(how); }
 function back() { if (depth > 0) { history.back(); } else { history.replaceState({ depth: 0 }, '', '#sheet'); route({ back: true }); } }
@@ -48,6 +50,7 @@ function route({ quiet, from, back: isBack } = {}) {
   let [name, id, site] = parse(); const was = screen;
   if (name === 'scan' && !scan.scanning()) name = was === 'scan' ? 'sheet' : 'start';
   if ((name === 'item' || name === 'kit') && !store.items.has(id)) name = 'sheet';
+  if (name === 'connect' && !connect) name = 'start';
   if (was === 'kit' && name !== 'kit') item.closeKit();
   const leaving = was === 'item' && isBack && name === 'sheet' && item.showing() ? { id: item.showing().id, from: flying?.id === item.showing().id ? flying.rects() : rectsOf(item.hero()?.closest('.hero-shot')) } : null;
   screen = name; body.dataset.screen = name;
@@ -57,7 +60,8 @@ function route({ quiet, from, back: isBack } = {}) {
   if (name === 'sheet' && was !== 'scan') { sheet.render(true); if (leaving) morph(leaving.id, leaving.from, document.querySelector(`#sheet [data-photo="${CSS.escape(leaving.id)}"]`)); }
   if (name === 'item') { item.show(id, isBack || quiet); if (from) morph(id, from, item.hero(), () => item.swing(0, -60)); else if (!isBack && !quiet) item.swing(-9); }
   if (name === 'kit') item.openKit(id, site);
-  const focus = { sheet: '#sheet', item: '#item .back', kit: '#kit .round' }[name]; if (focus && was !== name) { const el = $(focus); if (name === 'sheet') el.tabIndex = -1; el?.focus({ preventScroll: true }); }
+  if (name === 'connect') connect.show();
+  const focus = { sheet: '#sheet', item: '#item .back', kit: '#kit .round', connect: '#connect .round' }[name]; if (focus && was !== name) { const el = $(focus); if (name === 'sheet') el.tabIndex = -1; el?.focus({ preventScroll: true }); }
 }
 
 /** The photo grows from its row to the top of the page, and shrinks back. Its tag rides along on top, then swings.
@@ -80,35 +84,42 @@ const rectsOf = (el) => ({ shot: el?.querySelector('.shot')?.getBoundingClientRe
 const goes = {
   item: (id, el) => nav('#item-' + id, { from: flying?.id === id ? flying.rects() : rectsOf(el) }),
   kit: (id, site) => nav('#list-' + id + (site ? '-' + site : '')),
-  sheet: () => nav('#sheet'), back, scan: () => begin(),
+  sheet: () => nav('#sheet'), back, scan: () => begin(), ...(app ? { connect: () => nav('#connect') } : {}),
 };
-sheet.setGo(goes); item.setGo(goes);
+sheet.setGo(goes); item.setGo(goes); connect?.setGo({ back, done: back });
 
 // ------------------------------------------------------------------ start
 
 function startState() {
   const { sell } = rank(store.items.values()), n = store.items.size, r = $('#resume');
   r.hidden = !n; if (n) r.replaceChildren(h('span', {}, sell.length ? `Your sheet, ${sell.length} to sell` : 'Your sheet'), h('b', {}, money(sell.reduce((t, i) => t + best(i).keep, 0))));
-  const no = brain.status.state === 'blocked'; $('#go').disabled = $('#files').disabled = no; if (no) warn('Claude was not allowed here, so nothing can be identified. Refresh this page in your browser, then press Allow when it asks.'); // only a refresh brings the question back
-  if (brain.status.state === 'missing') warn('Claude is not connected here, so nothing can be identified. Open this page from claude.ai, signed in, in your phone’s browser.');
+  const off = ['blocked', 'missing'].includes(brain.status.state), wait = app && off;
+  if (brain.status.state === 'missing' && app) { calmNote(); note.textContent = 'This is done once. Claude is what tells your things apart and finds their prices.'; }
+  else if (off) warn(brain.why()); else if (wasOff) calmNote();
+  wasOff = off;
+  $('#go').disabled = $('#files').disabled = !!wait || brain.status.state === 'blocked'; if (app) $('#go').disabled = false; $('#go').textContent = wait ? (brain.status.state === 'missing' ? 'Connect Claude' : 'See what is wrong') : 'Start scanning';
+  $('label[for=files]').hidden = !!wait; $('#setup').hidden = !app || !!wait;
 }
+let wasOff = false;
 const warn = (text) => { note.textContent = text; note.classList.add('bad'); };
 const calmNote = () => { note.textContent = plainNote; note.classList.remove('bad'); };
 
 let starting = false;
 async function begin() {
+  if (app && ['blocked', 'missing'].includes(brain.status.state)) return nav('#connect');
   if (starting || brain.status.state === 'blocked') return; starting = true; calmNote(); const go = $('#go'); go.disabled = true; go.textContent = 'Opening the camera';
   try {
     if (!navigator.mediaDevices?.getUserMedia) throw Object.assign(Error(), { name: 'NotFoundError' });
     await scan.openCamera(); nav('#scan'); brain.connect().then((ok) => { if (!ok && screen === 'scan') trouble('missing'); });
   } catch (e) {
     scan.halt(); if (screen !== 'start') nav('');
-    warn(e.name === 'NotAllowedError' ? 'The camera is not allowed yet. If you just said yes, press Start again. Inside the Claude app it cannot be used, so open this page in Chrome or Safari, or use photos or a video.'
+    if (app && e.name === 'NotAllowedError') { warn('The camera is not allowed yet. Allow it for this app, or use photos or a video.'); say('The camera is not allowed', { label: 'Open settings', run: app.settings }); }
+    else warn(e.name === 'NotAllowedError' ? 'The camera is not allowed yet. If you just said yes, press Start again. Inside the Claude app it cannot be used, so open this page in Chrome or Safari, or use photos or a video.'
       : e.name === 'NotFoundError' ? 'No camera was found on this device. You can use photos or a video instead.' : 'The camera did not start. Another app may be using it. Close it and try again, or use photos or a video.');
-  } finally { starting = false; go.disabled = brain.status.state === 'blocked'; go.textContent = 'Start scanning'; }
+  } finally { starting = false; go.disabled = !app && brain.status.state === 'blocked'; go.textContent = 'Start scanning'; }
 }
 $('#go').onclick = begin;
-$('#resume').onclick = () => nav('#sheet');
+$('#resume').onclick = () => nav('#sheet'); $('#setup').onclick = () => nav('#connect');
 $('#files').onchange = async (e) => {
   const files = [...e.target.files]; e.target.value = ''; if (!files.length) return; calmNote();
   const film = files.find((f) => f.type.startsWith('video/')), pics = files.filter((f) => f.type.startsWith('image/'));
@@ -136,6 +147,13 @@ async function finish() {
   history.replaceState({ depth }, '', '#sheet'); route(); sheet.arrive(places, scan.shownTotal());
   if (!store.items.size) say('Nothing to sell showed up. Try closer, with more light');
 }
+
+/** The phone's own back button. Answers false when there is nowhere further back in the app. */
+if (app) window.phoneBack = () => {
+  if (screen === 'start') return false;
+  if (screen === 'scan') $('#leave').click(); else if (depth > 0) history.back(); else { history.replaceState({ depth: 0 }, '', location.pathname); route({ back: true }); }
+  return true;
+};
 
 let slips = 0;
 function trouble(code) {

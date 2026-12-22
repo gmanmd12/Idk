@@ -99,7 +99,7 @@ async function write() {
   const job = writeKit(it); paintKit();
   try { await job; } catch (e) {
     if (e.code === 'cancelled') return k === mine && paintKit(true);
-    mine.failed = navigator.onLine === false ? 'There is no connection right now.' : { rate_limited: `Claude needs a short break. Try again in ${Math.ceil(brain.paused() / 1000) || 15} seconds.`, missing: 'Claude is not connected to this page. Open it from claude.ai while signed in.', not_granted: 'Claude was not allowed here, so the listing cannot be written. Refresh this page in your browser, then press Allow when it asks.', refused: 'Claude would not write a listing for this. Some things cannot be sold online.' }[e.code] || 'Claude could not finish the listing.';
+    mine.failed = navigator.onLine === false ? 'There is no connection right now.' : { rate_limited: `Claude needs a short break. Try again in ${Math.ceil(brain.paused() / 1000) || 15} seconds.`, missing: brain.why(), not_granted: brain.why(), refused: 'Claude would not write a listing for this. Some things cannot be sold online.' }[e.code] || 'Claude could not finish the listing.';
     if (!k && items.has(it.id)) { change(it, {}); say(`The listing for ${it.short || it.name} was not finished`, { label: 'Try again', run: () => go.kit(it.id) }); }
   }
   if (k === mine) paintKit(true);
@@ -116,7 +116,7 @@ function paintKit(fresh = false) {
   for (const c of k.tabs.children) c.setAttribute('aria-pressed', c.dataset.k === site);
   if (!it.kit) {
     dock.replaceChildren();
-    if (k.failed) { body.replaceChildren(h('p', { role: 'alert' }, k.failed)); if (brain.status.state !== 'blocked') dock.append(h('button.btn.now', { onclick: write }, 'Try again')); return; }
+    if (k.failed) { body.replaceChildren(h('p', { role: 'alert' }, k.failed)); if (brain.status.state === 'ready') dock.append(h('button.btn.now', { onclick: write }, 'Try again')); else if (go.connect) dock.append(h('button.btn.now', { onclick: go.connect }, 'Connect Claude')); return; }
     body.replaceChildren(h('p', { role: 'status' }, 'Claude is writing the title, description and details. This takes a few seconds.'),
       h('div.slip', { 'aria-hidden': 'true' }, ...[['Title', 2], ['Condition description', 1], ['Description', 5], ['Price', 1]].map(([l, n]) => h('div.box', {}, h('div', { style: 'grid-column:1/-1' }, h('span.label', {}, l), ...Array.from({ length: n }, (_, i) => h('div.blank', { style: `width:${n === 1 ? 34 : i === n - 1 ? 55 : 96 - ((i * 7) % 12)}%` })))))));
     return;

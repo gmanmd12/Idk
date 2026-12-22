@@ -2,7 +2,7 @@
 import { CATS } from './market.js';
 
 let sample = null, limits = {}, opening = null;
-export const status = { state: 'opening', pausedUntil: 0 }; // opening | ready | missing | blocked
+export const status = { state: 'opening', pausedUntil: 0, reason: '' }; // opening | ready | missing | blocked
 const PAUSE = [15000, 30000, 60000, 120000];
 let strikes = 0;
 
@@ -16,6 +16,15 @@ export function connect() {
     status.state = 'ready'; return true;
   })());
 }
+
+/** After the person connects, changes or removes their key in the phone app. */
+export function again() { opening = null; strikes = 0; Object.assign(status, { state: 'opening', pausedUntil: 0, reason: '' }); return connect(); }
+
+const inApp = !!window.claude?.app;
+/** Why Claude cannot be asked at all, and what to do about it. */
+export const why = () => (status.state === 'missing'
+  ? (inApp ? 'Claude is not connected yet, so nothing can be identified.' : 'Claude is not connected here, so nothing can be identified. Open this page from claude.ai, signed in, in your phone’s browser.')
+  : inApp ? status.reason : 'Claude was not allowed here, so nothing can be identified. Refresh this page in your browser, then press Allow when it asks.'); // on the web only a refresh brings the question back
 
 export const paused = () => Math.max(0, status.pausedUntil - Date.now());
 export const canSearch = () => limits.webSearch !== false;
@@ -33,7 +42,7 @@ async function ask(text, opts) {
   } catch (e) {
     const code = e?.code || (e?.name === 'AbortError' ? 'cancelled' : 'upstream_error');
     if (code === 'rate_limited') status.pausedUntil = Date.now() + PAUSE[Math.min(strikes++, PAUSE.length - 1)];
-    if (code === 'not_granted' || code === 'sampling_disabled') status.state = 'blocked';
+    if (code === 'not_granted' || code === 'sampling_disabled') { status.state = 'blocked'; status.reason = e?.message || ''; }
     const t = new Trouble(code, e?.message); t.partial = e?.text;
     throw t;
   }

@@ -1,0 +1,12 @@
+{
+  "name": "scanner-phone-web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "1.24.0",
+    "esbuild": "0.28.2"
+  }
+}

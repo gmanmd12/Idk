@@ -4,8 +4,25 @@ A phone scanner for the things in your home. Walk around with the camera, and ev
 drop into one sheet, best thing to sell first, with what you get after fees, how fast it sells, where to sell it, and the text for every box of the
 listing, ready to copy.
 
-It is a plain web page: no build step, no accounts to set up, no keys. It runs as a private page on claude.ai, which gives it the camera, Claude and a
-private place to save. Everything is in `app/`.
+There are two versions of the same thing:
+
+- **The Android app** (`android/`, ready to install: [`download/Sweep.apk`](download/Sweep.apk)). It needs a Claude developer key, which the person pastes in once.
+- **The web page** (`app/`), a private page on claude.ai, which gives it the camera, Claude and a private place to save. No build step and no key.
+
+The app is the same page inside a small Android shell, plus `android/web/phone.js`, which talks to Claude directly.
+
+## Build the app
+
+Needs Node, JDK 17 or newer, and the Android SDK (platform 35, build tools 35).
+
+```
+cd android/web && npm ci && cd ..
+echo "sdk.dir=/path/to/android-sdk" > local.properties
+./gradlew assembleRelease        # app/build/outputs/apk/release
+```
+
+To sign it, put a `signing.properties` next to `gradlew` (it is git-ignored) with `storeFile`, `storePassword`, `keyAlias` and `keyPassword`. An update only
+installs over the old app when it is signed with the same key, and `versionCode` in `app/build.gradle` has gone up.
 
 ## Test it
 
@@ -18,6 +35,7 @@ node tests/app.test.cjs FOLDER walk             # whole scan; also saves FOLDER/
 node tests/app.test.cjs FOLDER [case ...]       # every other case; run about six at a time
 node tests/press.cjs FOLDER [screen ...]        # presses every control and reports any that do nothing
 node tests/market.test.mjs                      # fees, ranking, the eBay file
+node android/web/build.mjs WWW && node tests/phone.test.cjs FOLDER WWW   # the app's key page and its own talk with Claude, against a pretend phone and service
 python3 tests/make_walk.py FOLDER2 a.jpg b.jpg c.jpg && node tests/eye.test.mjs FOLDER2   # do tags stay on things
 ```
 
@@ -37,5 +55,7 @@ answers were written for one particular room photo, which is not in this reposit
 eBay takes its cut of the total including postage and sales tax, so `market.js` allows for both.
 
 ## Credits
+
+The app also carries Anthropic's [JavaScript library](https://github.com/anthropics/anthropic-sdk-typescript) (Apache 2.0, notice inside the app).
 
 Type: [Archivo](https://github.com/Omnibus-Type/Archivo), SIL Open Font License (`app/fonts/OFL.txt`). Pictures, icons and everything else were made for this app.

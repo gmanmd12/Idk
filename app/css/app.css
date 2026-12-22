@@ -21,7 +21,7 @@ h1, h2, h3 { font-weight: 700; line-height: 1.12; letter-spacing: -.015em; text-
 
 /* ------------------------------------------------ screens */
 .screen { position: fixed; inset: 0; visibility: hidden; opacity: 0; transition: opacity var(--out), visibility 0s 90ms; }
-body[data-screen=start] #start, body[data-screen=scan] #scan, body[data-screen=sheet] #sheet, body[data-screen=item] #item, body[data-screen=kit] #kit { visibility: visible; opacity: 1; z-index: 3; transition: opacity var(--fade) 50ms; } /* the old words are gone before the new ones are solid */
+body[data-screen=start] #start, body[data-screen=scan] #scan, body[data-screen=sheet] #sheet, body[data-screen=item] #item, body[data-screen=kit] #kit, body[data-screen=connect] #connect { visibility: visible; opacity: 1; z-index: 3; transition: opacity var(--fade) 50ms; } /* the old words are gone before the new ones are solid */
 .page { overflow-y: auto; overscroll-behavior: contain; padding: calc(20px + var(--top)) max(20px, calc(50vw - 300px)) calc(112px + var(--bottom)); scrollbar-width: none; }
 .page::-webkit-scrollbar { display: none; }
 .in { animation: in var(--enter) both; animation-delay: calc(var(--n, 0) * 30ms); }
@@ -36,7 +36,7 @@ body.arriving #sheet { transition: none; } body.arriving .row { border-color: tr
 body[data-source=camera] #cam { object-fit: cover; }
 body.held #still { display: block; } body[data-source=camera] #cam, body[data-source=video] #cam, body[data-source=photo] #still { display: block; }
 #ground { position: fixed; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 260ms linear; pointer-events: none; }
-body:is([data-screen=sheet], [data-screen=item], [data-screen=kit]) #ground { opacity: 1; }
+body:is([data-screen=sheet], [data-screen=item], [data-screen=kit], [data-screen=connect]) #ground { opacity: 1; }
 
 /* ------------------------------------------------ buttons */
 .btn { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 56px; padding: 12px 20px; border-radius: 12px; font-weight: 700; font-size: 1.125rem; line-height: 1.2; text-align: center; text-decoration: none; cursor: pointer; transition: transform 90ms ease-out, background-color var(--fade), opacity var(--fade); touch-action: manipulation; }
@@ -158,6 +158,9 @@ body[data-source=photo] #scan::before, body[data-source=video] #scan::before { b
 .hero-shot .hung { position: absolute; right: max(32px, calc(50vw - 280px)); top: 0; display: grid; justify-items: center; transform-origin: 50% 0; }
 .hero-shot .hung .string { height: calc(74px + var(--top)); margin-bottom: -13px; }
 .name { display: flex; align-items: flex-start; gap: 8px; margin: 20px 0 8px; } .name h1 { flex: 1; font-size: 1.625rem; padding-top: 8px; overflow-wrap: anywhere; } .name .round { background: #ffffff1f; }
+#connect .steps.wide { margin: 20px 0; gap: 8px; }
+.field { display: grid; gap: 8px; } .field label { font-weight: 600; } .field input { width: 100%; min-height: 56px; padding: 0 16px; border: 0; border-radius: 10px; background: var(--paper); color: var(--ink); font-size: 1.0625rem; }
+.big.cost { font-size: 2.75rem; margin-bottom: 8px; } #setup { justify-self: start; }
 .rename { display: grid; gap: 12px; margin: 24px 0 12px; } .rename label { font-weight: 600; }
 .rename input { width: 100%; min-height: 56px; padding: 0 16px; border: 0; border-radius: 10px; background: var(--paper); color: var(--ink); font-size: 1.0625rem; }
 .facts { display: grid; gap: 4px; } .goes { font-size: 1.125rem; } .goes b { font: 800 1.75rem/1.1 Archivo; font-stretch: 82%; letter-spacing: -.015em; font-variant-numeric: tabular-nums; } .facts strong { font-weight: 650; }

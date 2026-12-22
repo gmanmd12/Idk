@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Sweep</string>
+    <string name="old_webview">This phone’s web part is too old to run the app. Update “Android System WebView” and “Chrome” in the Play Store, then open the app again.</string>
+    <string name="update">Open the Play Store</string>
+    <string name="stopped">The app stopped twice in a row. Everything found so far is kept on this phone. If it keeps happening, restart the phone.</string>
+    <string name="again">Open it again</string>
+    <string name="no_app">Nothing on this phone can open that link</string>
+</resources>
