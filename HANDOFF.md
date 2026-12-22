@@ -32,7 +32,7 @@ anything done, with real pictures and recordings. Tell the owner things in plain
 | Live scan, tags that stay on things | done | recorded room footage, pretend answers |
 | Photos or a video in place of the camera | done | same |
 | Price checks by web search | done | pretend answers; request form accepted by the claude.ai viewer check |
-| Ranked sheet, three orders, after-fee sums | done | tests, and three sums worked by hand |
+| Ranked sheet, three orders, after-fee sums | done | eBay's own four worked examples, and three sums by hand |
 | Listing text for five sites, copy one box after another | done | clipboard tested; never pasted into a real form |
 | eBay drafts file for up to 12 things | done | layout follows eBay's template; never uploaded |
 | Saving between visits | done | the viewer check's own database and file store |
@@ -43,7 +43,8 @@ anything done, with real pictures and recordings. Tell the owner things in plain
 
 - [ ] Real phone: camera, speed, heat, whether the screen sleeps (the page may not hold it awake there; a one-time hint covers it)
 - [ ] Real answers: names, prices, where the tags land
-- [ ] Sell links and the eBay uploads page opened signed in
+- [ ] Sell links opened signed in. Seen from here: eBay's `/sl/sell` is where eBay itself sends sellers, Poshmark's opens its sign-in and then the form. Mercari, Depop and Facebook
+      put up a robot check, and eBay's uploads page did too, so those four are unconfirmed
 - [ ] eBay category number for film cameras (15230) is from memory
 - [ ] Name
 
@@ -66,4 +67,4 @@ anything done, with real pictures and recordings. Tell the owner things in plain
 ## Surroundings
 
 - The test photo of a room is not in the repository on purpose.
-- From a cloud session, ebay.com and the other selling sites are blocked unless the environment allows them.
+- The selling sites are allowed in the owner's Default environment since 2026-12-22, but most show robots a check page. eBay's fee page opens.

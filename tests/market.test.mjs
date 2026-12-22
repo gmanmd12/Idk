@@ -11,7 +11,12 @@ assert.equal(at(item({ local: 85 }), 'facebook').keep, 85);
 assert.equal(at(item(), 'poshmark'), undefined);
 assert.equal(at(item({ cat: 'mens_jeans' }), 'poshmark').fee, 20);
 assert.equal(at(item({ cat: 'mens_jeans', typ: 12, low: 10, high: 14 }), 'poshmark').fee, 2.95);
-assert.equal(at(item({ cat: 'mens_sneakers', typ: 200, low: 180, high: 220 }), 'ebay').fee, 16);
+assert.equal(at(item({ cat: 'mens_sneakers', typ: 200, low: 180, high: 220 }), 'ebay').fee, 18.14); // 8% of (200+10)*1.08
+// the four worked examples on eBay's own fee page, read 2026-12-22: golf clubs, a skirt, sneakers, a phone
+for (const [total, cat, fee] of [[210.5, 'golf', 29.03], [85.6, 'womens_dress', 12.04], [270, 'mens_sneakers', 21.6], [540.35, 'phone', 73.89]]) assert.equal(M.ebayFee(total, { cat }).toFixed(2), fee.toFixed(2), cat);
+// the categories with their own rate on that page, for a $100 sale
+for (const [cat, fee] of [['guitar', 7.1], ['trading_card', 13.65], ['book', 15.7], ['vinyl', 14], ['handbag', 15.4], ['jewelry', 15.4], ['watch', 15.4], ['laptop', 14]]) assert.equal(M.ebayFee(100, { cat }).toFixed(2), fee.toFixed(2), cat);
+assert.equal(M.ebayFee(1500, { cat: 'watch' }).toFixed(2), (150 + 32.5 + 0.4).toFixed(2)); assert.equal(M.ebayFee(8000, { cat: 'laptop' }).toFixed(2), (1020 + 11.75 + 0.4).toFixed(2)); assert.equal(M.ebayFee(2500, { cat: 'handbag' }).toFixed(2), '225.40');
 assert.equal(at(item({ cat: 'book', typ: 5, low: 4, high: 6, ship: 4 }), 'ebay').fee, M.cash(0.153 * 9 * 1.08 + 0.3).slice(1) * 1);
 assert.equal(M.best(item()).id, 'ebay');
 assert.equal(M.best(item({ cat: 'sofa' })).id, 'facebook');

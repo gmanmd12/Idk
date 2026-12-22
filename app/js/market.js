@@ -42,17 +42,23 @@ export function value(it) {
 
 // ------------------------------------------------------------------ sites
 
+/** eBay's cut of one sale. total is everything the buyer pays: price, postage and sales tax. */
+export function ebayFee(total, it, price = total, order = price) {
+  if (/^(mens|womens)_sneakers$/.test(it.cat) && price >= 150) return total * 0.08; // no per-order fee on these
+  const per = order <= 10 ? 0.3 : 0.4, steps = (...s) => s.reduce((sum, [from, rate], i) => sum + Math.max(0, Math.min(total, s[i + 1]?.[0] ?? Infinity) - from) * rate, 0);
+  if (it.cat === 'handbag') return total * (total > 2000 ? 0.09 : 0.15) + per;
+  if (it.cat === 'jewelry') return total * (total > 5000 ? 0.09 : 0.15) + per;
+  if (it.cat === 'watch') return steps([0, 0.15], [1000, 0.065], [7500, 0.03]) + per;
+  const rate = it.cat === 'guitar' ? 0.067 : it.cat === 'trading_card' ? 0.1325 : kind(it) === 'media' && it.cat !== 'vinyl' ? 0.153 : 0.136;
+  return steps([0, rate], [7500, 0.0235]) + per;
+}
 const TAX = 1.08; // eBay takes its cut of what the buyer pays, sales tax included; 8% is a typical rate
 const cents = (n) => Math.round(n * 100) / 100;
 
 export const SITES = {
   ebay: {
     name: 'eBay', sell: 'https://www.ebay.com/sl/sell', note: 'Biggest crowd of buyers',
-    fee: (p, ship, it) => {
-      if (/^(mens|womens)_sneakers$/.test(it.cat) && p >= 150) return p * 0.08;
-      const total = (p + ship) * TAX, rate = kind(it) === 'media' ? 0.153 : 0.136;
-      return total * rate + (p + ship <= 10 ? 0.3 : 0.4);
-    },
+    fee: (p, ship, it) => ebayFee((p + ship) * TAX, it, p, p + ship),
   },
   facebook: { name: 'Facebook Marketplace', sell: 'https://www.facebook.com/marketplace/create/item', note: 'Local pickup, cash, no fee', local: true, fee: () => 0 },
   mercari: { name: 'Mercari', sell: 'https://www.mercari.com/sell/', note: 'Quick to list, posts anywhere in the US', fee: (p, ship) => (p + ship) * 0.1 },

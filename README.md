@@ -28,7 +28,7 @@ answers were written for one particular room photo, which is not in this reposit
 
 | Site | What it takes | Source |
 |---|---|---|
-| eBay | 13.6% of what the buyer pays in total, plus $0.40 ($0.30 up to $10); books, films and music 15.3%; shoes from $150 8% | [eBay](https://www.ebay.com/sellercenter/selling/start-selling-on-ebay/seller-fees) |
+| eBay | 13.6% of what the buyer pays in total, plus $0.40 ($0.30 up to $10). Books, films and CDs 15.3%; handbags, jewelry and watches 15%; trading cards 13.25%; guitars 6.7%; sneakers from $150 8%. Checked against the page's own worked examples | [eBay](https://www.ebay.com/sellercenter/selling/start-selling-on-ebay/seller-fees) |
 | Mercari | 10% | [Mercari](https://www.mercari.com/us/help_center/article/2517/) |
 | Poshmark | $2.95 under $15, otherwise 20% | [Poshmark](https://poshmark.com/terms) |
 | Depop (US) | payment processing only, 3.3% plus $0.45 | [Depop](https://depophelp.zendesk.com/hc/en-gb/articles/360001791127-Seller-fees-and-charges) |
