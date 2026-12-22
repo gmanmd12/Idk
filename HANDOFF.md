@@ -1,0 +1,69 @@
+# Handoff
+
+**This work lives on branch `claude/practical-ramanujan-mhvpwb`.** Nothing is on any other branch. Updated 2026-12-22.
+
+## What it is
+
+A phone scanner that finds things in the home worth selling, prices them live, ranks them, and writes the listings. eBay first, then Facebook
+Marketplace, Mercari, Poshmark, Depop. What was asked for: walking around is enough to find everything; the value, resale price and demand show live; the scan
+ends in a sheet from highest to lowest; direct links to each site; as much as possible automated, with text to paste into every box of the selling form.
+
+**Quality bar:** someone who has never seen it should take it for the work of a top studio. The owner has a written visual standard with critics that must
+pass (not stored here, this repository is public). They also asked for a functionality critic: `critics/functionality.md`. Run all five before calling
+anything done, with real pictures and recordings. Tell the owner things in plain words, pictures first, and say what nobody has checked.
+
+## Live page
+
+- https://claude.ai/artifact/TT19JWKb1SihuprG47tbEc (private to the owner), slug `d62f0809-2771-4775-9c18-6fea6e149655`
+- Publish with `publish_files`, only the changed files under `app/`. Abilities declared: camera, sample (images, web search), db, user, assets, downloads, ui.
+- Open it in the phone's browser. The camera is not available inside the Claude app.
+
+## Where to start next
+
+1. **Get the owner's first real scan.** No real phone, real camera or real answer from Claude has been tried. Ask what it named wrong and how long tags took.
+   First things to turn: the quick model in `brain.js` `look()` (try `default` if names are poor), and picture size in `scan.js`.
+2. **Name.** "Sweep" is a placeholder. The owner is bringing a naming critic, "Penso". Change `app/js/name.js`, the `<title>`, and the page's title.
+3. **Try one real eBay listing and one drafts file** on the owner's account, then correct the box names and order in `listing.js`.
+
+## Status
+
+| Part | State | Tried against |
+|---|---|---|
+| Live scan, tags that stay on things | done | recorded room footage, pretend answers |
+| Photos or a video in place of the camera | done | same |
+| Price checks by web search | done | pretend answers; request form accepted by the claude.ai viewer check |
+| Ranked sheet, three orders, after-fee sums | done | tests, and three sums worked by hand |
+| Listing text for five sites, copy one box after another | done | clipboard tested; never pasted into a real form |
+| eBay drafts file for up to 12 things | done | layout follows eBay's template; never uploaded |
+| Saving between visits | done | the viewer check's own database and file store |
+| Refused camera, refused Claude, offline, busy, full disk | done | tests |
+| Posting to eBay without copy and paste | not started | needs an eBay developer account and a small server |
+
+## Open checklist
+
+- [ ] Real phone: camera, speed, heat, whether the screen sleeps (the page may not hold it awake there; a one-time hint covers it)
+- [ ] Real answers: names, prices, where the tags land
+- [ ] Sell links and the eBay uploads page opened signed in
+- [ ] eBay category number for film cameras (15230) is from memory
+- [ ] Name
+
+## Code map (`app/js`)
+
+`main` screens and moves between them · `scan` camera loop, tags, asking Claude · `vision` keeps tags on things · `brain` the three questions put to Claude ·
+`prices` price-check queue · `market` fees, ranking, eBay file · `sheet`, `item`, `listing`, `drafts` the pages · `store` saving · `motion`, `dom` shared parts
+
+## Decisions
+
+- **No detector on the phone.** One was built and tested: it found 1 or 2 things in rooms with 15 and cost a 12 MB download. Claude names things; the page's
+  own tracker keeps the tags in place between answers.
+- **Two prices.** A quick guess (grey, "~") appears first, then a web search replaces it. A price without a real source keeps the guess look for good.
+- **Order** is money after fees times how fast it sells. Under $5 after fees goes to "Not worth posting".
+- **One accent.** Orange means "this one, now" and nothing else.
+- **At most 40 looks per scan,** and a wait after "too busy", because it uses the owner's own Claude plan.
+- **Leaving a listing while it is being written does not stop it.**
+- **After Decline, only refreshing the browser tab brings the question back.** The page cannot do it itself. Tested.
+
+## Surroundings
+
+- The test photo of a room is not in the repository on purpose.
+- From a cloud session, ebay.com and the other selling sites are blocked unless the environment allows them.
