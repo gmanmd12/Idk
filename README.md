@@ -35,7 +35,7 @@ node tests/app.test.cjs FOLDER walk             # whole scan; also saves FOLDER/
 node tests/app.test.cjs FOLDER [case ...]       # every other case; run about six at a time
 node tests/press.cjs FOLDER [screen ...]        # presses every control and reports any that do nothing
 node tests/market.test.mjs                      # fees, ranking, the eBay file
-node android/web/build.mjs WWW && node tests/phone.test.cjs FOLDER WWW   # the app's key page and its own talk with Claude, against a pretend phone and service
+node android/web/build.mjs WWW && node tests/phone.test.cjs FOLDER WWW   # what only the app has (key page, saving, keyboard, its own talk with Claude), against a pretend phone and service
 python3 tests/make_walk.py FOLDER2 a.jpg b.jpg c.jpg && node tests/eye.test.mjs FOLDER2   # do tags stay on things
 ```
 

@@ -34,16 +34,26 @@ export async function open() {
   const [db, user] = await limit(Promise.all([use('db'), use('user')]), 9000) || [];
   const id = db && user ? await limit(user.id(), 5000) : null;
   if (id) { rows = { all: db.collection('data/users/' + id), one: (key) => db.doc('data/users/' + id + '/' + key) }; assets = await limit(use('assets'), 4000); }
-  local = rows ? null : await limit(openLocal(), 3000);
+  const shelf = rows ? null : openLocal(); local = shelf && (await limit(shelf, 3000));
   let old = [];
   try {
     if (rows) old = ((await limit(rows.all.get(), 10000))?.docs || []).map((d) => structuredClone(d.data()));
     else if (local) old = (await run('items', 'readonly', (s) => s.getAll())) || [];
   } catch { /* nothing readable: start empty, and save new finds as they come */ }
-  for (const it of old) if (it?.id && !items.has(it.id) && Number.isFinite(it.typ)) { if (it.state === 'checking') it.state = 'guess'; items.set(it.id, it); }
+  take(old);
   whereKnown(!!(rows || local));
   tell(null, 'loaded');
   for (const it of items.values()) if (dirty.has(it.id)) push(it.id);
+  if (shelf && !local) shelf.then(late);
+}
+function take(old) { for (const it of old) if (it?.id && !items.has(it.id) && Number.isFinite(it.typ)) { if (it.state === 'checking') it.state = 'guess'; items.set(it.id, it); } }
+/** A phone that has just been switched on can take a while to answer. Whatever was found meanwhile is saved then, pictures too. */
+async function late(shelf) {
+  if (!shelf) return;
+  local = shelf;
+  for (const it of [...items.values()]) if (it.crop) run('photos', 'readwrite', (s) => s.put(it.crop, it.id));
+  take((await run('items', 'readonly', (s) => s.getAll())) || []); tell(null, 'loaded');
+  for (const id of [...dirty]) push(id);
 }
 
 // ------------------------------------------------------------------ saving, one write at a time per thing

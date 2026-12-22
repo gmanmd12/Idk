@@ -86,6 +86,7 @@ In `android/app/src/main/java`: `MainActivity` the screen, camera, files, links,
 - **At most 40 looks per scan,** and a wait after "too busy", because it uses the owner's own Claude plan.
 - **Leaving a listing while it is being written does not stop it.**
 - **Nothing about looking up a picture is stored with the thing itself.** It once was, and every picture was lost for good after the second restart (`store.js`, covered by `phone.test.cjs scan`).
+- **Storage that answers late is still used** (`store.js` `late`): a phone just switched on can need more than the three seconds the start waits for it.
 - **"Steady" counts time as well as frames,** so phones that see few frames a second still lock on.
 - **After Decline, only refreshing the browser tab brings the question back.** The page cannot do it itself. Tested.
 

@@ -52,6 +52,13 @@ const cases = {
     for (const h of [big.height - 300, big.height - 420]) { await p.setViewportSize({ width: big.width, height: h }); await p.waitForTimeout(250); const [f, b] = await p.evaluate(() => ['#key', '#connect .dock .btn'].map((s) => { const r = document.querySelector(s).getBoundingClientRect(); return [r.top, r.bottom]; })); assert.ok(f[0] >= 32 && f[1] <= b[0] - 32, `box ${f} button ${b}`); }
     return t;
   },
+  async slowshelf() { // the phone's storage answers late: old and new finds are both kept
+    const t = await go({ key: KEY }), { p } = t, done = () => p.waitForFunction(() => document.body.dataset.screen === 'sheet', null, { timeout: 15000 }), count = async () => (await p.$$('#sheet .shot')).length;
+    await p.setInputFiles('#files', foot + '/photo.jpg'); await done(); await p.waitForTimeout(800); const was = await count(); assert.ok(was >= 1);
+    await p.addInitScript(() => { if (sessionStorage.fast) return; const open = IDBFactory.prototype.open; IDBFactory.prototype.open = function (...a) { const q = open.apply(this, a); Object.defineProperty(q, 'onsuccess', { set(f) { q.addEventListener('success', () => setTimeout(() => f.call(q), 9000)); } }); return q; }; });
+    await p.goto(p.url().split('#')[0]); await p.waitForTimeout(3600); await p.setInputFiles('#files', foot + '/photo.jpg'); await done(); await p.waitForTimeout(6500); const all = await count(); assert.ok(all > was, `old ${was}, all ${all}`);
+    await p.evaluate(() => { sessionStorage.fast = 1; }); await p.reload(); await p.waitForTimeout(1200); const back = await p.evaluate(() => [...document.querySelectorAll('#sheet .shot')].map((s) => s.querySelector('img')?.naturalWidth || 0)); assert.equal(back.length, all, 'all kept'); assert.ok(back.every((w) => w > 20), 'with pictures: ' + back); return t;
+  },
   async weakcamera() { // a camera that cannot start at full size gets a second, lighter try
     const t = await go({ key: KEY }), { p } = t; await p.evaluate(() => { const m = navigator.mediaDevices, g = m.getUserMedia.bind(m); window.__sizes = []; m.getUserMedia = async (c) => { __sizes.push(c.video.width.ideal); if (c.video.width.ideal > 1280) throw new DOMException('no', 'NotReadableError'); return g(c); }; });
     await p.waitForTimeout(300); await p.click('#go'); await p.waitForFunction(() => document.body.dataset.screen === 'scan' && document.querySelector('#cam').videoWidth > 0, null, { timeout: 6000 }); assert.deepEqual(await p.evaluate(() => __sizes), [1920, 1280]); return t;
