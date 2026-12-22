@@ -111,6 +111,8 @@ window.claude = {
 Object.defineProperty(navigator, 'wakeLock', { configurable: true, value: { request: async () => { P.awake(true); return { release: async () => P.awake(false) }; } } });
 Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (t) => { if (!P.copy(t)) throw new Error('not copied'); } } });
 
+document.documentElement.classList.add('early'); // the first screen's buttons wait until it is known which ones they are
+
 // the parts of the screen under the clock and the gesture bar, in page pixels
 window.phoneEdges = (top, bottom) => { const s = document.documentElement.style; s.setProperty('--top', top + 'px'); s.setProperty('--bottom', bottom + 'px'); };
 const [top, bottom] = P.edges().split(','); window.phoneEdges(+top, +bottom);

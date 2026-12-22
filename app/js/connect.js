@@ -10,7 +10,7 @@ export function show() { trying = false; change = false; wrong = brain.status.st
 
 async function connect(k) {
   if (trying) return;
-  if (!/^sk-ant-\S{20,}$/.test(k)) { wrong = k ? 'That is not a Claude key. A key starts with sk-ant and is one long line with no spaces.' : 'There is nothing to paste yet. Copy the key on the key page first.'; return paint(); }
+  if (!/^sk-ant-\S{20,}$/.test(k)) { wrong = k ? 'That is not a Claude key. A key starts with sk-\u2060ant and is one long line with no spaces.' : 'There is nothing to paste yet. Copy the key on the key page first.'; return paint(); }
   trying = true; wrong = ''; paint(k);
   try { await app.connect(k); await brain.again(); trying = false; say('Claude is connected'); if (document.body.dataset.screen === 'connect') go.done(); }
   catch (e) { trying = false; wrong = e.code === 'not_granted' || e.code === 'not_kept' ? e.message : navigator.onLine === false || e.code === 'upstream_error' ? 'Claude could not be reached. Check the connection and try again.' : e.code === 'rate_limited' ? 'Claude is busy right now. Try again in a minute.' : `Claude answered: ${e.message}`; paint(k); }

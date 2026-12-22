@@ -23,6 +23,9 @@ anything done, with real pictures and recordings. Tell the owner things in plain
   otherwise the phone refuses the update and the app has to be removed first (which also removes what it saved). Put both files in `android/`, fix the
   `storeFile` path, raise `versionCode`, build, copy the result over `download/Sweep.apk`.
 - Changes to `app/` reach the APK only by building it again.
+- **Trying it on an emulator without hardware help** (cloud machines have none): one core (`-cores 1 -accel off`), set `ro.hw_timeout_multiplier` to 50 as root while it starts,
+  and expect 20 seconds per screen picture. The emulator's own WebView 124 crashes on every page there, because the old processor emulation gets a checksum wrong; that is not this app.
+  A tap can last long enough to count as press and hold.
 - To change the name in the app: `app/js/name.js`, the `<title>`, and `app_name` in `android/app/src/main/res/values/strings.xml`.
 
 ## Live page
@@ -51,7 +54,8 @@ anything done, with real pictures and recordings. Tell the owner things in plain
 | Saving between visits | done | the viewer check's own database and file store |
 | Refused camera, refused Claude, offline, busy, full disk | done | tests |
 | Android app: key page, cost, wrong key, no credit, camera refused | done | a pretend phone and a pretend Claude service in a desktop browser |
-| Android app: the shell itself | being tried on an Android 15 emulator | see below |
+| Android app on Android 15: install, update over an old version, key page, paste, keyboard, back button, photo picker, sheet, item, listing, copy, saving a picture to the gallery, opening eBay outside the app | done | a very slow emulator, pretend Claude answers |
+| Android app: live camera | the camera runs, the scan locks on and asks | same emulator, with a small camera picture. Tags appearing from the live camera were only seen in a desktop browser; from a chosen photo they were seen on Android |
 | Posting to eBay without copy and paste | not started | needs an eBay developer account and a small server |
 
 ## Open checklist
@@ -81,6 +85,8 @@ In `android/app/src/main/java`: `MainActivity` the screen, camera, files, links,
 - **One accent.** Orange means "this one, now" and nothing else.
 - **At most 40 looks per scan,** and a wait after "too busy", because it uses the owner's own Claude plan.
 - **Leaving a listing while it is being written does not stop it.**
+- **Nothing about looking up a picture is stored with the thing itself.** It once was, and every picture was lost for good after the second restart (`store.js`, covered by `phone.test.cjs scan`).
+- **"Steady" counts time as well as frames,** so phones that see few frames a second still lock on.
 - **After Decline, only refreshing the browser tab brings the question back.** The page cannot do it itself. Tested.
 
 ## Surroundings

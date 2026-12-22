@@ -61,8 +61,19 @@ function route({ quiet, from, back: isBack } = {}) {
   if (name === 'item') { item.show(id, isBack || quiet); if (from) morph(id, from, item.hero(), () => item.swing(0, -60)); else if (!isBack && !quiet) item.swing(-9); }
   if (name === 'kit') item.openKit(id, site);
   if (name === 'connect') connect.show();
+  rolled();
   const focus = { sheet: '#sheet', item: '#item .back', kit: '#kit .round', connect: '#connect .round' }[name]; if (focus && was !== name) { const el = $(focus); if (name === 'sheet') el.tabIndex = -1; el?.focus({ preventScroll: true }); }
 }
+
+function rolled() { body.classList.toggle('rolled', !['start', 'scan'].includes(screen) && $('#' + screen).scrollTop > 6); }
+addEventListener('scroll', rolled, { capture: true, passive: true });
+/** The keyboard lifts the button at the bottom: roll the page so the box being typed in stays above it. */
+function clear() {
+  const f = document.activeElement, page = f?.matches('input:not([type=checkbox]), textarea') && f.closest('.page'); if (!page) return;
+  const button = page.querySelector('.dock .btn'), under = f.getBoundingClientRect().bottom + 40 - (button ? button.getBoundingClientRect().top : innerHeight);
+  if (under > 0) page.scrollTop += under;
+}
+addEventListener('resize', clear); addEventListener('focusin', clear);
 
 /** The photo grows from its row to the top of the page, and shrinks back. Its tag rides along on top, then swings.
     Going back halfway turns it around from where it is. */
@@ -90,15 +101,18 @@ sheet.setGo(goes); item.setGo(goes); connect?.setGo({ back, done: back });
 
 // ------------------------------------------------------------------ start
 
+/** Things kept from last time take a moment to read. Their row holds its place meanwhile, so no button moves under a finger. */
+let loaded = false;
+const last = { get: () => { try { return localStorage['sheet.row'] === '1'; } catch { return false; } }, set: (yes) => { try { localStorage['sheet.row'] = yes ? '1' : ''; } catch { /* the row then simply appears */ } } };
 function startState() {
   const { sell } = rank(store.items.values()), n = store.items.size, r = $('#resume');
-  r.hidden = !n; if (n) r.replaceChildren(h('span', {}, sell.length ? `Your sheet, ${sell.length} to sell` : 'Your sheet'), h('b', {}, money(sell.reduce((t, i) => t + best(i).keep, 0))));
+  if (loaded) last.set(!!n); r.hidden = !n && (loaded || !last.get()); r.style.visibility = n ? '' : 'hidden'; if (n) r.replaceChildren(h('span', {}, sell.length ? `Your sheet, ${sell.length} to sell` : 'Your sheet'), h('b', {}, money(sell.reduce((t, i) => t + best(i).keep, 0))));
   const off = ['blocked', 'missing'].includes(brain.status.state), wait = app && off;
   if (brain.status.state === 'missing' && app) { calmNote(); note.textContent = 'This is done once. Claude is what tells your things apart and finds their prices.'; }
   else if (off) warn(brain.why()); else if (wasOff) calmNote();
   wasOff = off;
   $('#go').disabled = $('#files').disabled = !!wait || brain.status.state === 'blocked'; if (app) $('#go').disabled = false; $('#go').textContent = wait ? (brain.status.state === 'missing' ? 'Connect Claude' : 'See what is wrong') : 'Start scanning';
-  $('label[for=files]').hidden = !!wait; $('#setup').hidden = !app || !!wait;
+  $('.more').hidden = !!wait; $('#setup').hidden = !app;
 }
 let wasOff = false;
 const warn = (text) => { note.textContent = text; note.classList.add('bad'); };
@@ -119,7 +133,7 @@ async function begin() {
   } finally { starting = false; go.disabled = !app && brain.status.state === 'blocked'; go.textContent = 'Start scanning'; }
 }
 $('#go').onclick = begin;
-$('#resume').onclick = () => nav('#sheet'); $('#setup').onclick = () => nav('#connect');
+$('#resume').onclick = () => nav('#sheet'); $('#setup').onclick = () => nav('#connect'); if (app) $('label[for=files]').textContent = 'Photos or video';
 $('#files').onchange = async (e) => {
   const files = [...e.target.files]; e.target.value = ''; if (!files.length) return; calmNote();
   const film = files.find((f) => f.type.startsWith('video/')), pics = files.filter((f) => f.type.startsWith('image/'));
@@ -135,9 +149,9 @@ $('#files').onchange = async (e) => {
 
 $('#leave').onclick = () => (store.items.size ? finish() : nav(''));
 $('#torch').onclick = scan.torch;
-$('#finish').onclick = finish;
+$('#finish').onclick = () => finish();
 let finishing = false;
-async function finish() {
+async function finish(why) {
   if (screen !== 'scan' || finishing) return; finishing = true;
   scan.pause(true); const pic = scan.picture(), kind = body.dataset.source, frame = () => new Promise(requestAnimationFrame);
   if (pic) { const s = $('#still'); s.width = pic.width; s.height = pic.height; s.getContext('2d').drawImage(pic, 0, 0); s.style.objectFit = kind === 'camera' ? 'cover' : 'contain'; body.classList.add('held'); await frame(); await frame(); } // the frozen picture is on screen before the camera goes dark
@@ -145,7 +159,7 @@ async function finish() {
   if (pic) { body.dataset.source = 'photo'; paintGround(pic); grounded = true; }
   const places = scan.tagPlaces(); scan.halt(); scan.clearTags();
   history.replaceState({ depth }, '', '#sheet'); route(); sheet.arrive(places, scan.shownTotal());
-  if (!store.items.size) say('Nothing to sell showed up. Try closer, with more light');
+  if (why === 'bad_photo') say('That photo could not be opened. Try another one'); else if (!store.items.size) say('Nothing to sell showed up. Try closer, with more light');
 }
 
 /** The phone's own back button. Answers false when there is nowhere further back in the app. */
@@ -169,6 +183,7 @@ scan.setHooks({ tap: (it) => it && nav('#item-' + it.id), over: finish, trouble 
 // ------------------------------------------------------------------ keep everything in step
 
 store.watch((it, what) => {
+  if (what === 'loaded') loaded = true;
   if (what === 'unsaved') return say('Could not save. Your sheet stays here until you close the page');
   if (screen === 'scan') scan.total();
   if (screen === 'sheet') sheet.later();
@@ -181,4 +196,4 @@ document.fonts?.ready.then(() => { sheet.recut(); });
 
 history.replaceState({ depth: 0 }, '', location.hash || location.pathname + location.search);
 route({ quiet: true }); scan.total();
-setTimeout(() => { store.open(); brain.connect().then(() => { if (screen === 'start') startState(); }); }, 0);
+setTimeout(() => { store.open(); brain.connect().then(() => { if (screen === 'start') startState(); }).finally(() => document.documentElement.classList.remove('early')); }, 0);

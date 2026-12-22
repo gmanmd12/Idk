@@ -43,11 +43,10 @@
     <h1>See what your stuff is worth</h1>
     <p>Walk around with your camera. Everything worth selling gets a price tag, then you get a list of what to sell first.</p>
     <button id="go" class="btn now">Start scanning</button>
-    <label class="btn quiet" for="files">Use photos or a video</label>
+    <div class="more"><label class="btn quiet" for="files">Use photos or a video</label><button id="setup" class="btn quiet" aria-label="Claude key and cost" hidden>Key and cost</button></div>
     <input id="files" type="file" accept="image/*,video/*" multiple>
     <button id="resume" class="resume" hidden></button>
     <p id="start-note" class="note" role="status">What the camera sees goes to Claude to be identified. Nothing is listed for sale until you do it.</p>
-    <button id="setup" class="link" hidden>Claude key and cost</button>
   </div>
 </section>
 

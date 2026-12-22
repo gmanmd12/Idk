@@ -72,7 +72,7 @@ export function forgetPhoto(it) { if (items.has(it.id)) return; if (it.photo && 
 
 // ------------------------------------------------------------------ photos
 
-const urls = new Map();
+const urls = new Map(), looked = new Set(); // which pictures were looked for on this visit: never kept with the thing itself
 export async function keepPhoto(it, blob) {
   const old = urls.get(it.id); if (old) URL.revokeObjectURL(old);
   it.crop = blob; urls.set(it.id, URL.createObjectURL(blob)); tell(it, 'photo');
@@ -83,11 +83,17 @@ export async function keepPhoto(it, blob) {
 export function photoUrl(it) {
   if (urls.has(it.id)) return urls.get(it.id);
   if (it.photo) return '/_blob/' + it.photo;
-  if (local && !it.noPhoto) { it.noPhoto = true; run('photos', 'readonly', (s) => s.get(it.id)).then((b) => { if (b) { urls.set(it.id, URL.createObjectURL(b)); tell(it, 'photo'); } }); }
+  if (local && !looked.has(it.id)) { looked.add(it.id); fromPhone(it); }
   return '';
+}
+async function fromPhone(it) {
+  const b = await run('photos', 'readonly', (s) => s.get(it.id)); if (!b) return null;
+  if (!urls.has(it.id)) { it.crop = b; urls.set(it.id, URL.createObjectURL(b)); tell(it, 'photo'); }
+  return it.crop || b;
 }
 export async function photoBlob(it) {
   if (it.crop) return it.crop;
+  if (local && !it.photo && !urls.has(it.id)) return fromPhone(it); // nothing on screen has asked for it yet
   const u = photoUrl(it); if (!u) return null;
   try { const r = await fetch(u); return r.ok ? (it.crop = await r.blob()) : null; } catch { return null; }
 }

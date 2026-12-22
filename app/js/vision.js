@@ -257,7 +257,9 @@ export class Eye {
     this.pts = corners(P); this.prev = P; this.at = now;
 
     const steady = this.speed < 0.32 && sharp > this.best * 0.3;
+    if (steady && !this.still) this.since = now;
     this.still = steady ? this.still + 1 : 0;
+    const held = this.still >= 7 || (this.still >= 3 && now - this.since >= 240); // a slow phone sees fewer frames, so time counts as well
 
     for (const [id, b] of this.live) if (b.x + b.w < -w * 0.6 || b.y + b.h < -h * 0.6 || b.x > w * 1.6 || b.y > h * 1.6 || b.w > w * 4 || b.w < 3) this.live.delete(id);
     if (this.still === 0) this.hunt = null;
@@ -272,7 +274,7 @@ export class Eye {
     const flat = this.pts.length < 9; // a bare wall: nothing to look at
     const fresh = !flat && (cover < 0.6 || detail > 1.75);
     // give relocate() a chance to recognise the view before calling it new
-    const ready = fresh && !waiting && this.still >= 7 && (this.hunt ? this.hunt.done : this.views.length === 0 || cover > 0);
+    const ready = fresh && !waiting && held && (this.hunt ? this.hunt.done : this.views.length === 0 || cover > 0);
     return { w, h, moving: this.speed > 0.55, steady: this.still >= 3, fresh, ready, flat, waiting, cover, pyr: P };
   }
 

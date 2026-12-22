@@ -36,7 +36,11 @@ export const seenNow = () => seen;
 // ------------------------------------------------------------------ start and stop
 
 export async function openCamera() {
-  const stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 30 }, resizeMode: { ideal: 'none' } } });
+  const eyes = (width, height, more) => navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: width }, height: { ideal: height }, ...more } });
+  let stream; try { stream = await eyes(1920, 1080, { frameRate: { ideal: 30 }, resizeMode: { ideal: 'none' } }); } catch (e) {
+    if (['NotAllowedError', 'NotFoundError', 'SecurityError'].includes(e.name)) throw e;
+    await new Promise((r) => setTimeout(r, 400)); stream = await eyes(1280, 720); // some phones cannot start at full size, or were still letting go of the camera
+  }
   video.srcObject = stream; video.src = '';
   await video.play();
   begin({ kind: 'camera', stream, el: video, cover: true });
@@ -199,11 +203,16 @@ function make(o, shot) {
   return it;
 }
 
+/** Some phones hand over a photo that cannot be drawn straight away. Its bytes usually can. */
+async function openPhoto(file) {
+  const how = { imageOrientation: 'from-image' };
+  try { return await createImageBitmap(file, how); } catch { await new Promise((r) => setTimeout(r, 250)); return createImageBitmap(new Blob([await file.arrayBuffer()], { type: file.type }), how); }
+}
 async function nextPhoto() {
   const mine = src; if (!mine) return;
-  if (mine.at >= mine.files.length) return hooks.over();
+  if (mine.at >= mine.files.length) return hooks.over(mine.bad === mine.files.length ? 'bad_photo' : '');
   const file = mine.files[mine.at++];
-  let pic; try { pic = await createImageBitmap(file, { imageOrientation: 'from-image' }); } catch { hooks.trouble('bad_photo'); return nextPhoto(); }
+  let pic; try { pic = await openPhoto(file); } catch { mine.bad = (mine.bad || 0) + 1; hooks.trouble('bad_photo'); return nextPhoto(); }
   if (src !== mine) return;
   const k = Math.min(1, 1600 / Math.max(pic.width, pic.height)); still.width = pic.width * k; still.height = pic.height * k; still.getContext('2d').drawImage(pic, 0, 0, still.width, still.height);
   mine.boxes = new Map(); for (const t of tags.values()) t.leave(); measure();

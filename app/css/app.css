@@ -35,6 +35,8 @@ body.arriving #sheet { transition: none; } body.arriving .row { border-color: tr
 #cam, #still { object-fit: contain; display: none; }
 body[data-source=camera] #cam { object-fit: cover; }
 body.held #still { display: block; } body[data-source=camera] #cam, body[data-source=video] #cam, body[data-source=photo] #still { display: block; }
+body::after { content: ''; position: fixed; z-index: 5; inset: 0 0 auto; height: calc(var(--top) * 1.6); background: linear-gradient(#1c1b19 30%, #1c1b19e0 62%, #1c1b1900); opacity: 0; transition: opacity var(--fade); pointer-events: none; }
+body.rolled::after { opacity: 1; } /* words that roll up never run through the phone's clock */
 #ground { position: fixed; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 260ms linear; pointer-events: none; }
 body:is([data-screen=sheet], [data-screen=item], [data-screen=kit], [data-screen=connect]) #ground { opacity: 1; }
 
@@ -70,15 +72,18 @@ body:is([data-screen=sheet], [data-screen=item], [data-screen=kit], [data-screen
 
 /* ------------------------------------------------ start */
 #start { background: var(--ground); overflow-y: auto; display: grid; grid-template-rows: minmax(190px, 1fr) auto; scrollbar-width: none; }
-.hero { position: relative; display: block; margin-bottom: -56px; min-height: 0; overflow: hidden; }
-.hero img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 22%; }
+.hero { container-type: size; position: relative; display: block; --over: 56px; margin-bottom: calc(-1 * var(--over)); min-height: 0; overflow: hidden; }
+.hero img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% min(calc((100cqh - 216.7cqw) * .22), calc(100cqh - var(--over) - 16px - 127cqw)); } /* the orange tag always ends above the headline */
+.hero::before { content: ''; position: absolute; z-index: 1; inset: 0 0 auto; height: calc(var(--top) * 2.4); background: linear-gradient(#1c1b19d9, #1c1b1900); } /* the phone's clock and icons stay readable over a white tag */
 .hero::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 130px; background: linear-gradient(#1c1b1900, #1c1b19); }
 .start-words { position: relative; padding: 0 20px calc(20px + var(--bottom)); display: grid; gap: 12px; }
+.start-words .more { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.6em), 1fr)); gap: 12px; } .more .btn { padding-inline: 8px; }
 .start-words h1 { font-size: 2.125rem; font-weight: 800; font-stretch: 92%; max-width: 10.5em; }
 .start-words > p:not(.note) { color: var(--light); margin-bottom: 8px; max-width: 34em; text-wrap: pretty; }
 #files { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
 #files:disabled + *, label:has(+ #files:disabled) { color: #ffffffb8; cursor: default; }
 #files:focus-visible + *, label:has(+ #files:focus-visible) { outline: 3px solid #fff; outline-offset: 3px; }
+.early .start-words > :not(h1, h1 + p) { visibility: hidden !important; }
 .resume { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 52px; padding: 4px 0; font-weight: 600; border-top: 1px solid var(--line); }
 .resume b { font: 800 1.35rem/1 Archivo; font-stretch: 82%; font-variant-numeric: tabular-nums; }
 .note.bad { color: #ffd2c2; font-size: 1rem; }
@@ -119,7 +124,7 @@ body[data-source=photo] #scan::before, body[data-source=video] #scan::before { b
 .top { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
 .lead { margin: 6px 0 0; font-weight: 600; text-wrap: balance; }
 .progress { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 48px; margin-top: 8px; color: var(--light-2); }
-.progress button { min-height: 48px; padding: 0 4px; font-weight: 700; color: var(--light); }
+.progress button { white-space: nowrap; min-height: 48px; padding: 0 4px; font-weight: 700; color: var(--light); }
 .bar { height: 3px; border-radius: 2px; background: #ffffff24; overflow: hidden; } .bar i { display: block; height: 100%; background: #fff; transform-origin: 0 0; transition: transform 300ms cubic-bezier(.2,.8,.2,1); }
 .seg { position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; margin: 12px 0 20px; padding: 3px; border-radius: 12px; background: #0000004d; }
 .seg button { position: relative; hyphens: none; font-size: min(1rem, 4.7vw); min-height: 48px; padding: 4px 6px; text-align: center; font-weight: 600; line-height: 1.1; transition: color var(--fade); color: var(--light); }
@@ -160,7 +165,7 @@ body[data-source=photo] #scan::before, body[data-source=video] #scan::before { b
 .name { display: flex; align-items: flex-start; gap: 8px; margin: 20px 0 8px; } .name h1 { flex: 1; font-size: 1.625rem; padding-top: 8px; overflow-wrap: anywhere; } .name .round { background: #ffffff1f; }
 #connect .steps.wide { margin: 20px 0; gap: 8px; }
 .field { display: grid; gap: 8px; } .field label { font-weight: 600; } .field input { width: 100%; min-height: 56px; padding: 0 16px; border: 0; border-radius: 10px; background: var(--paper); color: var(--ink); font-size: 1.0625rem; }
-.big.cost { font-size: 2.75rem; margin-bottom: 8px; } #setup { justify-self: start; }
+.big.cost { font-size: 2.75rem; margin-bottom: 8px; }
 .rename { display: grid; gap: 12px; margin: 24px 0 12px; } .rename label { font-weight: 600; }
 .rename input { width: 100%; min-height: 56px; padding: 0 16px; border: 0; border-radius: 10px; background: var(--paper); color: var(--ink); font-size: 1.0625rem; }
 .facts { display: grid; gap: 4px; } .goes { font-size: 1.125rem; } .goes b { font: 800 1.75rem/1.1 Archivo; font-stretch: 82%; letter-spacing: -.015em; font-variant-numeric: tabular-nums; } .facts strong { font-weight: 650; }
@@ -171,6 +176,7 @@ body[data-source=photo] #scan::before, body[data-source=video] #scan::before { b
 .sources { list-style: none; padding: 0; } .sources a { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; padding: 8px 0; text-decoration: none; border-top: 1px solid var(--line); line-height: 1.25; } .sources span { overflow-wrap: anywhere; } .sources svg { flex: none; color: var(--light-2); }
 .ends { display: flex; flex-wrap: wrap; gap: 0 24px; margin-top: 24px; }
 
+#connect .seg { margin: 10px 0 6px; }
 #item .seg { margin: 0; } #item .seg button { padding: 4px 2px; font-stretch: 92%; }
 
 /* ------------------------------------------------ listing */
@@ -204,7 +210,7 @@ body[data-source=photo] #scan::before, body[data-source=video] #scan::before { b
   .start-words { width: min(46%, 480px); padding: 48px; align-content: center; margin-left: max(0px, calc(50vw - 700px)); }
   .start-words h1 { font-size: 3.25rem; }
 }
-@media (max-height: 620px) and (max-aspect-ratio: 1/1) { #start { grid-template-rows: minmax(170px, 1fr) auto; } .hero { margin-bottom: -20px; } .hero::after { height: 80px; } .start-words h1 { font-size: 1.75rem; } .big { font-size: 3rem; } }
+@media (max-height: 620px) and (max-aspect-ratio: 1/1) { #start { grid-template-rows: minmax(170px, 1fr) auto; } .hero { --over: 20px; } .hero::after { height: 80px; } .start-words h1 { font-size: 1.75rem; } .big { font-size: 3rem; } }
 /* narrow screens and very large text: rows give the words more room, then stack */
 .page > div { container-type: inline-size; }
 @container (max-width: 19rem) { .row { grid-template-columns: 64px minmax(0, 1fr) auto; } .row .no { display: none; } }
